@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maroc.ma — معاينة على شاشة الهاتف</title>
+  <meta name="description" content="معاينة تفاعلية لموقع البوابة الوطنية للمملكة المغربية Maroc.ma داخل إطار هاتف ذكي." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-a: #0b1914;
+      --bg-b: #102a21;
+      --bg-glow-1: rgba(193, 39, 45, 0.16);
+      --bg-glow-2: rgba(0, 122, 61, 0.28);
+      --bg-glow-3: rgba(212, 175, 55, 0.12);
+      --surface: rgba(255, 255, 255, 0.08);
+      --surface-hover: rgba(255, 255, 255, 0.14);
+      --surface-border: rgba(255, 255, 255, 0.14);
+      --text: #f6f8f7;
+      --muted: rgba(246, 248, 247, 0.68);
+      --accent: #00994c;
+      --accent-gold: #d4af37;
+      --bezel-outer: #2f3338;
+      --bezel-inner: #0d0e10;
+      --phone-shadow: 0 32px 80px rgba(0, 0, 0, 0.55), 0 8px 24px rgba(0, 0, 0, 0.35);
+      --status-bg: #ffffff;
+      --status-fg: #111111;
+      --scale: 1;
+      --screen-w: 393px;
+      --screen-h: 852px;
+      --screen-radius: 44px;
+    }
+
+    [data-theme="light"] {
+      --bg-a: #eef2f0;
+      --bg-b: #e2e8e5;
+      --bg-glow-1: rgba(193, 39, 45, 0.08);
+      --bg-glow-2: rgba(0, 122, 61, 0.12);
+      --bg-glow-3: rgba(212, 175, 55, 0.10);
+      --surface: rgba(255, 255, 255, 0.78);
+      --surface-hover: rgba(255, 255, 255, 0.96);
+      --surface-border: rgba(15, 23, 20, 0.10);
+      --text: #12211b;
+      --muted: rgba(18, 33, 27, 0.62);
+      --phone-shadow: 0 28px 70px rgba(15, 28, 22, 0.24), 0 8px 22px rgba(15, 28, 22, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      font-family: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(60% 50% at 18% 12%, var(--bg-glow-2), transparent 70%),
+        radial-gradient(45% 45% at 86% 18%, var(--bg-glow-1), transparent 70%),
+        radial-gradient(50% 45% at 50% 96%, var(--bg-glow-3), transparent 72%),
+        linear-gradient(160deg, var(--bg-a), var(--bg-b));
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 100dvh;
+    }
+
+    /* Top control bar */
+    .toolbar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--surface-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #c1272d, #007a3d);
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      direction: ltr;
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn, .select {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 10px;
+      padding: 7px 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover, .select:hover {
+      background: var(--surface-hover);
+      border-color: rgba(212, 175, 55, 0.45);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #007a3d, #00994c);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #008c46, #00b058);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .select option {
+      background: #13221c;
+      color: #f6f8f7;
+    }
+
+    [data-theme="light"] .select option {
+      background: #ffffff;
+      color: #12211b;
+    }
+
+    /* Stage area */
+    .stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 16px;
+      overflow: auto;
+      position: relative;
+    }
+
+    .phone-scaler {
+      transform: scale(var(--scale));
+      transform-origin: center center;
+      transition: transform 0.22s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Realistic Phone Frame */
+    .phone {
+      position: relative;
+      padding: 13px;
+      border-radius: calc(var(--screen-radius) + 13px);
+      background:
+        linear-gradient(145deg, #4b5057 0%, #23262a 24%, #15171a 55%, #34383e 86%, #1f2226 100%);
+      box-shadow:
+        var(--phone-shadow),
+        inset 0 0 0 1.5px rgba(255, 255, 255, 0.16),
+        inset 0 0 0 3px #0c0d0f;
+      user-select: none;
+    }
+
+    /* Side hardware buttons */
+    .hw-btn {
+      position: absolute;
+      background: linear-gradient(180deg, #4c5158, #222529 50%, #3d4248);
+      border-radius: 3px;
+      pointer-events: none;
+    }
+    .hw-silent { left: -3px; top: 132px; width: 3px; height: 28px; }
+    .hw-vol-up { left: -3px; top: 182px; width: 3px; height: 54px; }
+    .hw-vol-dn { left: -3px; top: 248px; width: 3px; height: 54px; }
+    .hw-power  { right: -3px; top: 204px; width: 3px; height: 78px; }
+
+    .screen {
+      width: var(--screen-w);
+      height: var(--screen-h);
+      border-radius: var(--screen-radius);
+      overflow: hidden;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Status bar */
+    .status-bar {
+      height: 44px;
+      background: var(--status-bg);
+      color: var(--status-fg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 24px 0;
+      direction: ltr;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 5;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    .status-time {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      width: 58px;
+    }
+
+    .dynamic-island {
+      width: 112px;
+      height: 30px;
+      background: #0a0a0c;
+      border-radius: 999px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 10px;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+
+    .camera-lens {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #2f4b6e 0%, #0d1520 55%, #000000 100%);
+      box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.08);
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 58px;
+      justify-content: flex-end;
+    }
+
+    /* Classic home button style for SE mode */
+    .phone[data-mode="classic"] .dynamic-island {
+      visibility: hidden;
+    }
+    .phone[data-mode="classic"] .status-bar {
+      height: 26px;
+      padding: 0 16px;
+    }
+
+    .iframe-wrap {
+      flex: 1;
+      position: relative;
+      background: #f5f5f5;
+      overflow: hidden;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #ffffff;
+    }
+
+    /* Loading overlay */
+    .loader {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #f9faf9;
+      color: #163026;
+      z-index: 4;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid rgba(0, 122, 61, 0.16);
+      border-top-color: #007a3d;
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
+    }
+
+    .loader-text {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Bottom home bar */
+    .home-indicator-bar {
+      height: 24px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border-top: 1px solid rgba(0, 0, 0, 0.04);
+    }
+
+    .home-indicator {
+      width: 134px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.78);
+    }
+
+    .phone[data-mode="classic"] .home-indicator-bar {
+      height: 52px;
+      background: #141619;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .phone[data-mode="classic"] .home-indicator {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: transparent;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #10261d;
+      color: #ffffff;
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 50;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Footer hint */
+    .hint {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      padding: 0 12px 10px;
+      flex-shrink: 0;
+    }
+
+    .hint a {
+      color: var(--accent-gold);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .hint a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 680px) {
+      .toolbar {
+        padding: 10px 12px;
+      }
+      .brand-sub {
+        display: none;
+      }
+      .btn, .select {
+        font-size: 11.5px;
+        padding: 6px 9px;
+      }
+      .stage {
+        padding: 10px 8px;
+      }
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <header class="toolbar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <div>
+        <div class="brand-title">Maroc.ma — عرض على شاشة الهاتف</div>
+        <div class="brand-sub">maroc-ma-mobiile.figma.site</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <select id="deviceSelect" class="select" aria-label="اختر نوع الهاتف">
+        <option value="393x852x44xmodern">iPhone 16 Pro (393×852)</option>
+        <option value="430x932x48xmodern">iPhone 16 Pro Max (430×932)</option>
+        <option value="375x667x18xclassic">iPhone SE (375×667)</option>
+        <option value="412x915x34xmodern">Android / Galaxy (412×915)</option>
+      </select>
+
+      <select id="zoomSelect" class="select" aria-label="نسبة التكبير">
+        <option value="auto">ملاءمة تلقائية</option>
+        <option value="1">100%</option>
+        <option value="0.9">90%</option>
+        <option value="0.8">80%</option>
+        <option value="0.7">70%</option>
+      </select>
+
+      <button id="reloadBtn" class="btn" type="button" title="إعادة تحميل الموقع">
+        ↻ تحديث
+      </button>
+
+      <button id="themeBtn" class="btn" type="button" title="تبديل المظهر">
+        ☀ فاتح
+      </button>
+
+      <button id="copyBtn" class="btn" type="button" title="نسخ رابط المعاينة">
+        ⧉ نسخ الرابط
+      </button>
+
+      <a class="btn btn-primary" href="https://maroc-ma-mobiile.figma.site/" target="_blank" rel="noopener noreferrer">
+        فتح الموقع ↗
+      </a>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="phone-scaler" id="phoneScaler">
+      <div class="phone" id="phone" data-mode="modern">
+        <span class="hw-btn hw-silent" aria-hidden="true"></span>
+        <span class="hw-btn hw-vol-up" aria-hidden="true"></span>
+        <span class="hw-btn hw-vol-dn" aria-hidden="true"></span>
+        <span class="hw-btn hw-power" aria-hidden="true"></span>
+
+        <div class="screen">
+          <div class="status-bar" aria-hidden="true">
+            <span class="status-time" id="statusTime">9:41</span>
+            <div class="dynamic-island">
+              <span class="camera-lens"></span>
+            </div>
+            <div class="status-icons">
+              <!-- Signal -->
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor">
+                <rect x="0" y="7" width="3" height="4" rx="0.8"/>
+                <rect x="4.3" y="5" width="3" height="6" rx="0.8"/>
+                <rect x="8.6" y="2.6" width="3" height="8.4" rx="0.8"/>
+                <rect x="12.9" y="0" width="3" height="11" rx="0.8"/>
+              </svg>
+              <!-- Battery -->
+              <svg width="23" height="11" viewBox="0 0 23 11" fill="none">
+                <rect x="0.7" y="0.7" width="19" height="9.6" rx="2.6" stroke="currentColor" stroke-width="1.2"/>
+                <rect x="2.6" y="2.6" width="15.2" height="5.8" rx="1.4" fill="currentColor"/>
+                <path d="M21 3.7C21.8 3.9 22.3 4.6 22.3 5.5C22.3 6.4 21.8 7.1 21 7.3V3.7Z" fill="currentColor"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="iframe-wrap">
+            <div class="loader" id="loader">
+              <div class="spinner" aria-hidden="true"></div>
+              <div class="loader-text">جارٍ تحميل الموقع داخل شاشة الهاتف...</div>
+            </div>
+            <iframe
+              id="siteFrame"
+              src="https://maroc-ma-mobiile.figma.site/"
+              title="Maroc.ma — البوابة الوطنية للمملكة المغربية"
+              allow="fullscreen; clipboard-read; clipboard-write"
+              referrerpolicy="no-referrer-when-downgrade"
+            ></iframe>
+          </div>
+
+          <div class="home-indicator-bar" aria-hidden="true">
+            <span class="home-indicator"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="hint">
+    يمكنك التمرير والتنقل مباشرة داخل شاشة الهاتف. إن لم يظهر الموقع داخل الإطار،
+    <a href="https://maroc-ma-mobiile.figma.site/" target="_blank" rel="noopener noreferrer">افتح الرابط الأصلي مباشرة</a>
+    أو رابط
+    <a href="https://www.figma.com/make/KphU1Vp0C2b44wA9Y6sGO1/%D9%88%D8%A7%D8%AC%D9%87%D8%A9-%D8%A7%D9%84%D8%A8%D9%88%D8%A7%D8%A8%D8%A9-%D8%A7%D9%84%D9%88%D8%B7%D9%86%D9%8A%D8%A9-%D9%84%D9%84%D9%85%D9%84%D9%83%D8%A9-%D9%85%D8%BA%D8%B1%D8%A8%D9%8A%D8%A9--MOBILE-?p=f&t=DyjewaRhnOPlj5UC-0" target="_blank" rel="noopener noreferrer">مشروع Figma Make</a>.
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const root = document.documentElement;
+    const stage = document.getElementById("stage");
+    const phone = document.getElementById("phone");
+    const deviceSelect = document.getElementById("deviceSelect");
+    const zoomSelect = document.getElementById("zoomSelect");
+    const reloadBtn = document.getElementById("reloadBtn");
+    const themeBtn = document.getElementById("themeBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const siteFrame = document.getElementById("siteFrame");
+    const loader = document.getElementById("loader");
+    const statusTime = document.getElementById("statusTime");
+    const toast = document.getElementById("toast");
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      statusTime.textContent = `${hh}:${mm}`;
+    }
+
+    function applyScale() {
+      const mode = zoomSelect.value;
+      if (mode !== "auto") {
+        root.style.setProperty("--scale", mode);
+        return;
+      }
+      const prev = phone.style.transform;
+      phone.style.transform = "none";
+      const rect = phone.getBoundingClientRect();
+      phone.style.transform = prev;
+
+      const availW = Math.max(240, stage.clientWidth - 28);
+      const availH = Math.max(320, stage.clientHeight - 28);
+      const naturalW = phone.offsetWidth || rect.width;
+      const naturalH = phone.offsetHeight || rect.height;
+      const scale = Math.min(1, availW / naturalW, availH / naturalH);
+      root.style.setProperty("--scale", scale.toFixed(3));
+    }
+
+    function applyDevice() {
+      const [w, h, r, mode] = deviceSelect.value.split("x");
+      root.style.setProperty("--screen-w", `${w}px`);
+      root.style.setProperty("--screen-h", `${h}px`);
+      root.style.setProperty("--screen-radius", `${r}px`);
+      phone.dataset.mode = mode;
+      requestAnimationFrame(applyScale);
+    }
+
+    siteFrame.addEventListener("load", () => {
+      loader.classList.add("hidden");
+    });
+
+    setTimeout(() => loader.classList.add("hidden"), 8000);
+
+    reloadBtn.addEventListener("click", () => {
+      loader.classList.remove("hidden");
+      siteFrame.src = "https://maroc-ma-mobiile.figma.site/?t=" + Date.now();
+    });
+
+    themeBtn.addEventListener("click", () => {
+      const isDark = document.body.dataset.theme === "dark";
+      document.body.dataset.theme = isDark ? "light" : "dark";
+      themeBtn.textContent = isDark ? "☾ داكن" : "☀ فاتح";
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        showToast("تم نسخ رابط المعاينة بنجاح");
+      } catch {
+        showToast("تعذّر النسخ التلقائي — انسخ الرابط من شريط العنوان");
+      }
+    });
+
+    deviceSelect.addEventListener("change", applyDevice);
+    zoomSelect.addEventListener("change", applyScale);
+    window.addEventListener("resize", applyScale);
+
+    updateClock();
+    setInterval(updateClock, 30000);
+    applyDevice();
+  </script>
+</body>
+</html>
